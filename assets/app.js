@@ -1670,7 +1670,7 @@ function bindShell() {
   }));
   const lt = $('#legend-toggle');
   const setLegend = (open) => { lt.setAttribute('aria-expanded', String(open)); $('#legend-body').hidden = !open; };
-  setLegend(isDesktop());
+  setLegend(isDesktop() && window.innerWidth >= 1200 && window.innerHeight >= 780);   // start collapsed in small windows and embedded frames so it never covers state cards
   lt.addEventListener('click', () => setLegend(lt.getAttribute('aria-expanded') !== 'true'));
   $('#csv').addEventListener('click', buildCsv);
   const tb = $('#table tbody');
