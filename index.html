@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UAS Waiver Map — FAA Part 107 &amp; Part 91 waivers</title>
+<meta name="description" content="Map and dashboard of every FAA-issued Part 107 and Part 91.113 UAS waiver, with public-safety agency breakdowns.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="./assets/app.css?v=5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23c8102e'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%230b8f82'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6" fill="currentColor"/></svg>
+      <div>
+        <h1>UAS Waiver Map</h1>
+        <p class="brand-sub">FAA Part 107 &amp; Part 91.113 waivers</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" class="tab" id="tab-map" aria-controls="view-map" aria-selected="true" data-view="map">Map</button>
+      <button role="tab" class="tab" id="tab-dash" aria-controls="view-dash" aria-selected="false" data-view="dash">Dashboard</button>
+      <button role="tab" class="tab" id="tab-table" aria-controls="view-table" aria-selected="false" data-view="table">Table</button>
+    </nav>
+    <div class="pswitch" id="pswitch" role="group" aria-label="Regulation part"></div>
+    <div class="topbar-right">
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <button class="btn btn-ghost filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        Filters <span class="badge" id="filter-count" hidden>0</span>
+      </button>
+    </div>
+  </header>
+  <div class="notice" id="notice" role="note" aria-label="About this data">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 11v5M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <p id="notice-text">Publicly available data only.</p>
+    <button class="notice-close" id="notice-close" type="button" aria-label="Dismiss notice">×</button>
+  </div>
+
+  <aside class="filters" id="filters" aria-label="Filters">
+    <div class="filters-head">
+      <h2>Filters</h2>
+      <button class="btn btn-link" id="reset">Reset</button>
+      <button class="btn btn-ghost icon-btn filters-close" id="filters-close" aria-label="Close filters">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label for="q">Search</label>
+      <input id="q" type="search" placeholder="Holder, city, number, docket" autocomplete="off">
+    </div>
+
+    <fieldset class="field">
+      <legend>Agency category <span class="hint">ring</span></legend>
+      <div class="chips" id="f-cat"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Regulation part <span class="hint">center mark</span></legend>
+      <div class="chips" id="f-part"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Status</legend>
+      <div class="chips" id="f-status"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Altitude ceiling</legend>
+      <button class="chip chip-cta" id="alt-1199" type="button" aria-pressed="false" title="Approvals with a 1,199 or 1,200 ft AGL ceiling (waivers and other approvals)">Up to 1,199 ft approvals <span class="n" data-n></span></button>
+      <p class="field-help field-help-top">Approvals with a 1,199 or 1,200 ft AGL ceiling.</p>
+      <div class="chips" id="f-alt"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Topic</legend>
+      <div class="chips" id="f-topics"></div>
+    </fieldset>
+
+    <fieldset class="field" id="f-ex-wrap" hidden>
+      <legend>Other approvals · authority</legend>
+      <div class="chips" id="f-auth"></div>
+      <label class="check"><input type="checkbox" id="f-ag"><span>Show agricultural spraying exemptions (<span id="f-ag-n">0</span>)</span></label>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Source</legend>
+      <div class="chips" id="f-src"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Operating tier <span class="hint">Part 91</span></legend>
+      <div class="chips" id="f-tier"></div>
+    </fieldset>
+
+    <div class="field">
+      <label for="f-state">State</label>
+      <select id="f-state"><option value="">All states</option></select>
+    </div>
+
+    <div class="field">
+      <label for="f-reg">Regulation waived</label>
+      <select id="f-reg"><option value="">Any regulation</option></select>
+    </div>
+
+    <div class="field">
+      <label for="f-sub">Subtype</label>
+      <select id="f-sub"><option value="">Any subtype</option></select>
+    </div>
+
+
+    <section class="provenance" aria-label="Data sources">
+      <h3>Data</h3>
+      <div class="prov-notice"><p id="prov-notice"></p><button class="btn btn-link" id="notice-show" type="button" hidden>Show notice bar</button></div>
+      <p id="asof">Loading…</p>
+      <ul id="sources"></ul>
+      <p class="fine" id="loc-note">Locations are approximate (ZIP or city centroid). No street addresses are stored.</p>
+    </section>
+  </aside>
+
+  <main id="main" class="main">
+    <section class="view view-map" id="view-map" role="tabpanel" aria-labelledby="tab-map">
+      <div id="map" class="map" aria-label="Map of waivers"></div>
+      <div class="st-layer" id="st-layer" hidden>
+        <svg class="st-leaders" id="st-leaders" aria-hidden="true"></svg>
+        <div class="st-cards" id="st-cards"></div>
+      </div>
+      <div class="st-tip" id="st-tip" hidden></div>
+      <div class="map-tools">
+        <div class="seg seg-mode" role="group" aria-label="Map shows">
+          <button class="seg-btn" data-mode="states" aria-pressed="false">States</button>
+          <button class="seg-btn" data-mode="locations" aria-pressed="false">Locations</button>
+        </div>
+        <div class="seg" role="group" aria-label="Jump to region">
+          <button class="seg-btn" data-region="L48">Lower 48</button>
+          <button class="seg-btn" data-region="AK">AK</button>
+          <button class="seg-btn" data-region="HI">HI</button>
+          <button class="seg-btn" data-region="PR">PR</button>
+        </div>
+        <div class="st-offmap" id="st-offmap" hidden></div>
+      </div>
+      <div class="map-foot">
+        <section class="map-legend" id="map-legend" aria-label="Map legend">
+          <button class="map-legend-toggle" type="button" id="legend-toggle" aria-expanded="true" aria-controls="legend-body">
+            <span>Legend</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          </button>
+          <div class="legend-body" id="legend-body">
+            <div class="legend-row legend-row-states"><span class="legend-title">State marker</span>
+              <span class="legend-cluster"><span class="stm stm-demo" aria-hidden="true"><span class="stm-top"><span class="stm-code">ST</span><b>57</b></span><span class="stm-pill"><i class="seg-107">36</i><i class="seg-91">21</i></span></span><span id="legend-st-text">Waivers per state: total, then <b class="ink-107">Part&nbsp;107</b> | <b class="ink-91">Part&nbsp;91</b>. Click a state to show its locations.</span></span>
+            </div>
+            <div class="legend-row legend-row-pts"><span class="legend-title">Center = part</span><ul id="legend-part"></ul></div>
+            <div class="legend-row legend-row-pts"><span class="legend-title">Ring = category</span><ul id="legend-cat"></ul></div>
+            <div class="legend-row legend-row-misc legend-row-pts">
+              <span class="legend-cluster"><span class="legend-donut" aria-hidden="true"><span class="legend-donut-in"></span></span>Group of nearby records: outer ring = category mix, inner ring = part mix</span>
+              <span class="legend-cluster"><span class="legend-stack" aria-hidden="true">3</span>Records at the same spot (bar = part mix)</span>
+            </div>
+          </div>
+        </section>
+        <div class="map-status" id="map-status"></div>
+      </div>
+      <div class="map-loading" id="map-loading"><span class="spinner" aria-hidden="true"></span>Loading map…</div>
+    </section>
+
+    <section class="view view-dash" id="view-dash" role="tabpanel" aria-labelledby="tab-dash" hidden>
+      <div class="dash">
+        <div class="part-panels" id="part-panels"></div>
+        <div class="v3-panels" id="v3-panels"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="dash-grid">
+          <article class="card card-matrix">
+            <header class="card-head"><h2>Category × part</h2><p>Waivers, with unique holders below</p></header>
+            <div id="matrix"></div>
+          </article>
+          <article class="card card-status">
+            <header class="card-head"><h2>Active vs expired</h2><p>Waivers by category · <span data-scope>both parts</span></p></header>
+            <div id="status-chart"></div>
+          </article>
+          <article class="card card-time">
+            <header class="card-head"><h2>Issuance over time</h2>
+              <div class="seg seg-sm" role="group" aria-label="Group timeline by">
+                <button class="seg-btn" data-tgroup="part" aria-pressed="true">Part</button>
+                <button class="seg-btn" data-tgroup="category" aria-pressed="false">Category</button>
+              </div>
+            </header>
+            <div id="time-chart"></div>
+          </article>
+          <article class="card card-regs">
+            <header class="card-head"><h2>Most-waived regulations</h2><p>Waivers citing each section, by part</p></header>
+            <div id="regs-chart"></div>
+          </article>
+          <article class="card card-sub">
+            <header class="card-head"><h2>“Other” by subtype</h2><p>Grey-ring waivers · <span data-scope>both parts</span> · click to filter</p></header>
+            <div id="sub-chart"></div>
+          </article>
+          <article class="card card-states">
+            <header class="card-head"><h2>By state</h2><p>Click a row to filter to that state · sort by any column</p></header>
+            <div id="states-chart"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view-table" id="view-table" role="tabpanel" aria-labelledby="tab-table" hidden>
+      <div class="table-bar">
+        <p id="table-count"></p>
+        <a class="btn btn-primary" id="csv" href="#" download="faa-uas-waivers.csv">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          Export CSV
+        </a>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="table">
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="pager" id="pager"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="detail" id="detail" aria-label="Record details" hidden>
+    <div class="detail-head">
+      <p class="detail-kicker" id="detail-kicker"></p>
+      <button class="btn btn-ghost icon-btn" id="detail-close" aria-label="Close details">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="detail-body" id="detail-body"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="./assets/app.js?v=5" type="module"></script>
+</body>
+</html>
