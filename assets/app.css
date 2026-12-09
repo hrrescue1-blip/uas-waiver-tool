@@ -704,3 +704,15 @@ button.hbar[aria-pressed="true"] { background: var(--surface-offset); }
 .field-help-top { margin: -2px 0 8px; }
 .v3-ex-grid .hbar-label, .v3-card .hbar-label { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
 .v3-ex-grid .hbar-label * { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* Credit block: stays pinned to the bottom of the filter rail */
+.provenance.credit {
+  position: sticky; bottom: calc(-1 * var(--space-4)); z-index: 2;
+  margin: auto calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface); border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 12px -8px rgba(24, 32, 43, 0.18);
+  gap: 2px;
+}
+.provenance.credit .credit-name { font-size: var(--text-sm); color: var(--text); }
+.provenance.credit .credit-name b { font-weight: 650; }
