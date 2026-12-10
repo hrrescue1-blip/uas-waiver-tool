@@ -279,6 +279,7 @@ function apply() {
   const b = $('#filter-count');
   b.textContent = active;
   b.hidden = !active;
+  window.UWT_TRACK && window.UWT_TRACK('_apply', S.f);
 }
 
 /* ---------------- filter UI ---------------- */
@@ -1152,6 +1153,7 @@ function bindStateLayer() {
 /* ---------------- detail panel ---------------- */
 function selectRecord(r, { fly = true } = {}) {
   if (!r) return;
+  window.UWT_TRACK && window.UWT_TRACK('detail', r.waiver_number || r.id || '');
   S.selected = r;
   renderDetail(r);
   if (map && mapReady) map.setFilter('pt-sel', ['==', ['coalesce', ['get', 'i'], -2], r._i]);
@@ -1593,6 +1595,7 @@ function csvField(v) {
 let csvUrl = null;
 function buildCsv(e) {
   const rows = tableRows();
+  window.UWT_TRACK && window.UWT_TRACK('csv', String(rows.length));
   const head = ['id', 'record_kind', 'part', 'authority', 'number', 'holder', 'category', 'subtype', 'city', 'state', 'lat', 'lon', 'geo', 'issued', 'expires', 'status', 'alt_ceiling_ft', 'alt_ref', 'alt_ceiling', 'topics', 'regs', 'regs_plain', 'responsible_person', 'summary', 'pdf_url', 'source', 'tier', 'docket_id', 'docket_url', 'aircraft', 'max_weight_lb', 'scope_note', 'source_url'];
   const lines = [head.join(',')];
   for (const r of rows) {
@@ -1622,6 +1625,7 @@ function buildCsv(e) {
 
 /* ---------------- views & shell ---------------- */
 function switchView(v) {
+  window.UWT_TRACK && window.UWT_TRACK('view', v);
   S.view = v;
   document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.view === v)));
   $('#view-map').hidden = v !== 'map';
