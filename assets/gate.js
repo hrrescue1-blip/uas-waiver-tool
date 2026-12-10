@@ -425,12 +425,15 @@
       s.setAttribute('data-goatcounter-settings', '{"allow_frame": true}');
       document.head.appendChild(s);
     }
-    fetch(base + '/counter/TOTAL.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    // Count for this page's own path (falls back to the site total). GoatCounter caches each answer for up to four hours.
+    var cpath = String(cfg.countPath || 'TOTAL');
+    fetch(base + '/counter/' + encodeURIComponent(cpath) + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || j.count == null) return;
       var c = credit(); if (!c) return;
       var p = document.createElement('p');
       p.className = 'credit-views';
-      p.textContent = String(j.count).replace(/[^\d,. ]/g, '') + ' views';
+      var n = String(j.count).replace(/[^\d,. ]/g, '').trim();
+      p.textContent = n + (n === '1' ? ' view' : ' views');
       c.appendChild(p);
     }).catch(function () {});
   }

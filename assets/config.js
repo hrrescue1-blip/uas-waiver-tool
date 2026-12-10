@@ -6,5 +6,6 @@ window.UWT_CONFIG = {
   codeRequestUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfXju-zKGyXfPIVa6JZAFFn3SDFUhvI3ghzNvWheRqnkafxDg/viewform',                // link to the "request an access code" form ('' = hide the link)
   codesUrl: './data/access_codes.json', // {"codes":[{"id":"C01","sha256":"<hex of the upper-cased code>"}]}
   countViews: true,                  // true = count views and show the public view count even while the entry screen is off
+  countPath: '/uas-waiver-tool/',     // page whose count is shown next to the credit line ('TOTAL' = whole GoatCounter site)
   goatcounter: 'absafety'                    // GoatCounter site code ('' = no view counting, hide the public counter)
 };
