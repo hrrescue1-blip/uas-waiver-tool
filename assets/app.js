@@ -273,6 +273,7 @@ function apply() {
   updateMap();
   renderDash();
   renderTable();
+  renderSearchResults();
   const narrowed = (g) => ALLS[g].some((k) => !S.f[g].has(k));
   const active = (S.f.q ? 1 : 0) + ['cats', 'status', 'srcs', 'tiers', 'alt', 'auth'].filter(narrowed).length + (PRESENT.some((p) => !S.f.parts.has(p)) ? 1 : 0)
     + (S.f.topics.size ? 1 : 0) + (S.f.state ? 1 : 0) + (S.f.reg ? 1 : 0) + (S.f.sub ? 1 : 0);
@@ -280,6 +281,62 @@ function apply() {
   b.textContent = active;
   b.hidden = !active;
   window.UWT_TRACK && window.UWT_TRACK('_apply', S.f);
+}
+
+/* ---------------- search results (under the search box) ---------------- */
+const Q_MAX = 8;
+function renderSearchResults() {
+  const box = $('#q-results');
+  if (!box) return;
+  const q = S.f.q;
+  box.hidden = !q;
+  if (!q) { $('#q-count').textContent = ''; $('#q-body').innerHTML = ''; return; }
+  const rs = S.filtered;
+  let all = 0; for (const r of S.all) if (r._q.includes(q)) all++;
+  const hidden = all - rs.length;
+  const inName = (v) => String(v || '').toLowerCase().includes(q);
+  const rank = (r) => (inName(r.holder) ? 0 : inName(r.responsible_person) ? 1 : 2);
+  const top = rs.slice().sort((a, b) => rank(a) - rank(b) || String(b.issued || '').localeCompare(String(a.issued || '')) || String(a.holder).localeCompare(String(b.holder))).slice(0, Q_MAX);
+  $('#q-count').textContent = rs.length
+    ? `${n(rs.length)} ${recNoun(rs, rs.length === 1)} found`
+    : `No records found for “${$('#q').value.trim()}”`;
+  const hiddenLine = hidden > 0
+    ? `<p class="q-note">${n(hidden)} more ${hidden === 1 ? 'matches but is' : 'match but are'} hidden by other filters. <button type="button" class="btn btn-link" data-qact="unhide">Show ${hidden === 1 ? 'it' : 'them'}</button></p>`
+    : '';
+  const noneHint = !rs.length && !hidden
+    ? '<p class="q-note">Names of responsible persons are listed for Part 107 waivers only. Search Part 91 waivers and other approvals by holder, city or number.</p>'
+    : '';
+  const list = top.length ? `<ul class="q-list">${top.map((r) => {
+    const kind = r.part === 'EX' ? (r.authority || 'Other approval') : (PART[r.part].short || PART[r.part].label);
+    const person = rank(r) === 1 ? `<span class="q-who">Responsible: ${esc(r.responsible_person)}</span>` : '';
+    return `<li><button type="button" data-i="${r._i}">${partMk(r.part, CAT[r.category].color, r.status === 'pending')}<span class="t"><b>${esc(r.holder)}</b><span>${esc([kind, [r.city, r.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</span><span class="q-no">${esc(r.waiver_number || 'No. not listed')}</span>${person}</span></button></li>`;
+  }).join('')}</ul>` : '';
+  const more = rs.length > top.length
+    ? `<p class="q-note">Showing ${n(top.length)} of ${n(rs.length)}. <button type="button" class="btn btn-link" data-qact="table">See all in the table</button></p>`
+    : '';
+  $('#q-body').innerHTML = list + more + hiddenLine + noneHint;
+}
+function bindSearchResults() {
+  const box = $('#q-results');
+  if (!box) return;
+  box.addEventListener('click', (e) => {
+    const hit = e.target.closest('[data-i]');
+    const act = e.target.closest('[data-qact]');
+    if (hit) {
+      if (!isDesktop()) openFilters(false);
+      selectRecord(S.all[+hit.dataset.i]);
+    } else if (act && act.dataset.qact === 'table') {
+      if (!isDesktop()) openFilters(false);
+      switchView('table');
+    } else if (act && act.dataset.qact === 'unhide') {
+      // keep the search, clear every other filter (including the default hiding of agricultural spraying exemptions)
+      const q = S.f.q, text = $('#q').value;
+      resetFilters();
+      S.f.q = q; $('#q').value = text; S.f.agHide = false;
+      syncChips();
+      apply();
+    }
+  });
 }
 
 /* ---------------- filter UI ---------------- */
@@ -362,6 +419,7 @@ function buildFilters() {
     t = setTimeout(() => { S.f.q = e.target.value.trim().toLowerCase(); apply(); }, 140);
   });
   $('#reset').addEventListener('click', resetFilters);
+  bindSearchResults();
 
   // Legend
   const LEG = { '107': 'Part 107 waiver (circle)', '91': 'Part 91 waiver (diamond)', EX: 'Other approval (triangle)' };
